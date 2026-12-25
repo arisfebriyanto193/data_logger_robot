@@ -29,26 +29,29 @@ BluetoothSerial SerialBT;
 const char* BT_DEVICE_NAME = "Robot_WallFollowing_ESP32";
 
 // Pin HC-SR04 (menggunakan GPIO aman ESP32, GPIO 34 & 35 khusus input untuk ECHO)
-const int TRIG_FRONT = 13;
+const int TRIG_FRONT = 18;
 const int ECHO_FRONT = 34;
 
-const int TRIG_LEFT  = 14;
+const int TRIG_LEFT  = 19;
 const int ECHO_LEFT  = 35;
 
-const int TRIG_RIGHT = 27;
+const int TRIG_RIGHT = 21;
 const int ECHO_RIGHT = 32;
 
-const int TRIG_BACK  = 26;
-const int ECHO_BACK  = 33;
+// Sensor belakang dinonaktifkan (pin lama 26 & 33 sekarang dipakai IN1 & ENB).
+// Jika memasang sensor belakang, ubah ke true dan gunakan pin bebas (mis. TRIG 22, ECHO 36).
+const bool ENABLE_BACK_SENSOR = false;
+const int TRIG_BACK  = -1;
+const int ECHO_BACK  = -1;
 
 // Pin Driver Motor L298N
 const int ENA = 25;
-const int IN1 = 16;
-const int IN2 = 17;
+const int IN1 = 26;
+const int IN2 = 27;
 
-const int ENB = 18;
-const int IN3 = 19;
-const int IN4 = 21;
+const int ENB = 33;
+const int IN3 = 14;
+const int IN4 = 13;
 
 const unsigned long SAMPLE_INTERVAL_MS = 110; // ~9 Hz sesuai modul
 const int BASE_SPEED = 160;                   // PWM 0-255 (sesuaikan dengan baterai)
@@ -57,7 +60,8 @@ unsigned long lastSampleTime = 0;
 
 void stopMotors() {
   digitalWrite(IN1, LOW);
-  digitalWrite(IN2, LOW);
+  digitalWrite(IN2, 
+    LOW);
   analogWrite(ENA, 0);
 
   digitalWrite(IN3, LOW);
@@ -152,7 +156,10 @@ void setup() {
   pinMode(TRIG_FRONT, OUTPUT); pinMode(ECHO_FRONT, INPUT);
   pinMode(TRIG_LEFT, OUTPUT);  pinMode(ECHO_LEFT, INPUT);
   pinMode(TRIG_RIGHT, OUTPUT); pinMode(ECHO_RIGHT, INPUT);
-  pinMode(TRIG_BACK, OUTPUT);  pinMode(ECHO_BACK, INPUT);
+  if (ENABLE_BACK_SENSOR && TRIG_BACK >= 0 && ECHO_BACK >= 0) {
+    pinMode(TRIG_BACK, OUTPUT);
+    pinMode(ECHO_BACK, INPUT);
+  }
 
   pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
   pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
@@ -172,7 +179,9 @@ void loop() {
     float sdFront = readMedianCm(TRIG_FRONT, ECHO_FRONT);
     float sdLeft  = readMedianCm(TRIG_LEFT, ECHO_LEFT);
     float sdRight = readMedianCm(TRIG_RIGHT, ECHO_RIGHT);
-    float sdBack  = readMedianCm(TRIG_BACK, ECHO_BACK);
+    float sdBack  = (ENABLE_BACK_SENSOR && TRIG_BACK >= 0 && ECHO_BACK >= 0)
+                      ? readMedianCm(TRIG_BACK, ECHO_BACK)
+                      : 0.0f;
 
     String line = String(sdFront, 2) + "," +
                   String(sdLeft, 2)  + "," +
